@@ -1,0 +1,41 @@
+/* overlay.css
+ * Styles for the subtitle overlay injected by content.js onto the video player.
+ *
+ * Design Goals:
+ * - Look like native closed captions (familiar, non-intrusive)
+ * - High readability on any background (dark or light video scenes)
+ * - Responsive sizing via JS-controlled font-size
+ *
+ * IMPORTANT: This CSS is injected into the host page. Use the
+ * #subtitleai-overlay ID to avoid conflicting with host page styles.
+ */
+
+#subtitleai-overlay {
+  display: block;
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2147483647;
+  max-width: 80%;
+  text-align: center;
+  pointer-events: none;
+  font-size: 18px; /* Default; overridden dynamically by JS */
+}
+
+#subtitleai-overlay .subtitleai-text {
+  display: inline-block;
+  background-color: rgba(0, 0, 0, 0.75);
+  color: #ffffff;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+  padding: 4px 10px;
+  border-radius: 4px;
+  letter-spacing: 0.01em;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9);
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
