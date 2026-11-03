@@ -95,3 +95,19 @@
 2. Executed `npm run package`.
 3. Created production bundle `subtitleai-pro-v1.0.0.zip` (69 KB) ready for Chrome Web Store Developer Dashboard upload.
 
+---
+
+## Step 6 — Repository Initialization & GitHub Push
+**Date:** 2026-11-03
+
+### Actions Taken
+1. Conducted pre-push verification:
+   - `npm run typecheck`: 0 errors
+   - `npx vitest run`: 15/15 tests passing across 4 suites
+   - `npm run build`: successful compilation into `dist/` in 530ms
+2. Initialized Git repository on branch `main`.
+3. Staged 58 project files (verifying `node_modules`, `dist/`, `.env`, and `*.zip` are properly ignored by `.gitignore`).
+4. Committed: `feat: initial release of SubtitleAI Pro Chrome extension` (`11a489d`).
+5. Created remote public repository `mohdsarfraz08/subtitleai-pro` via GitHub CLI and pushed `main` branch.
+   - Remote URL: https://github.com/mohdsarfraz08/subtitleai-pro
+
