@@ -21,27 +21,36 @@ export function createYouTubeScraper(): SubtitleScraper {
 
   return {
     start(onSubtitle: (text: string) => void) {
-      const captionContainer = document.querySelector('.ytp-caption-window-container');
+      // Find caption container or fallback to the main video player element
+      const targetContainer =
+        document.querySelector('.ytp-caption-window-container') ||
+        document.querySelector('#movie_player') ||
+        document.querySelector('.html5-video-player') ||
+        document.body;
 
-      if (!captionContainer) {
-        // Retry — YouTube SPA may not have mounted captions yet
+      if (!targetContainer) {
         setTimeout(() => this.start(onSubtitle), 1000);
         return;
       }
 
+      let lastText = '';
+
       observer = new MutationObserver(() => {
         const segments = document.querySelectorAll('.ytp-caption-segment');
+        if (!segments.length) return;
+
         const text = Array.from(segments)
           .map((el) => el.textContent ?? '')
           .join(' ')
           .trim();
 
-        if (text.length > 0) {
+        if (text.length > 0 && text !== lastText) {
+          lastText = text;
           onSubtitle(text);
         }
       });
 
-      observer.observe(captionContainer, {
+      observer.observe(targetContainer, {
         childList: true,
         subtree: true,
         characterData: true,
