@@ -33,8 +33,8 @@ export const CACHE_KEY_PREFIX = 'translate:';
 export const GOOGLE_TRANSLATE_ENDPOINT =
   'https://translate.googleapis.com/translate_a/single';
 
-/** Gemini Flash Lite model name (free tier, fast, contextual) */
-export const GEMINI_FLASH_LITE_MODEL = 'gemini-1.5-flash-8b';
+/** Gemini Flash Lite model name (fast, contextual) */
+export const GEMINI_FLASH_LITE_MODEL = 'gemini-3.5-flash-lite';
 
 /** Gemini Pro model name (Pro tier, high accuracy) */
 export const GEMINI_PRO_MODEL = 'gemini-1.5-pro';

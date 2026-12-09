@@ -23,10 +23,17 @@ import { SETTINGS_STORAGE_KEY } from '../shared/constants';
 
 let settings: UserSettings = DEFAULT_SETTINGS;
 let isInitialized = false;
+let activeScraper: ReturnType<typeof createScraper> | null = null;
+let activeBatcher: ReturnType<typeof createBatcher> | null = null;
+let activeOverlay: ReturnType<typeof createOverlay> = null;
+let initializationToken = 0;
 
 async function loadSettings(): Promise<UserSettings> {
   return new Promise((resolve) => {
     chrome.runtime.sendMessage({ action: 'GET_SETTINGS' } as ExtensionMessage, (res) => {
+      if (chrome.runtime.lastError) {
+        console.error('[SubtitleAI] Unable to load settings:', chrome.runtime.lastError.message);
+      }
       if (res?.payload) resolve(res.payload as UserSettings);
       else resolve(DEFAULT_SETTINGS);
     });
@@ -36,8 +43,9 @@ async function loadSettings(): Promise<UserSettings> {
 async function init() {
   if (isInitialized) return;
 
+  const token = ++initializationToken;
   settings = await loadSettings();
-  if (!settings.enabled) return;
+  if (token !== initializationToken || !settings.enabled) return;
 
   const platform = detectPlatform();
   const scraper = createScraper(platform);
@@ -45,11 +53,15 @@ async function init() {
 
   if (!overlay) {
     // No video found yet — retry (SPA navigation)
-    setTimeout(init, 2000);
+    setTimeout(() => {
+      if (token === initializationToken) void init();
+    }, 2000);
     return;
   }
 
   isInitialized = true;
+  activeScraper = scraper;
+  activeOverlay = overlay;
 
   const batcher = createBatcher(async (chunk: string) => {
     // Send the subtitle chunk to the background service worker for translation
@@ -62,47 +74,69 @@ async function init() {
         },
       } as ExtensionMessage,
       (response) => {
+        if (chrome.runtime.lastError) {
+          console.error('[SubtitleAI] Translation message failed:', chrome.runtime.lastError.message);
+          return;
+        }
+        if (response?.error) {
+          console.error('[SubtitleAI Background] Translation failed:', response.error);
+          return;
+        }
         if (response?.payload?.translatedText) {
+          if (activeOverlay !== overlay) return;
           overlay.show(response.payload.translatedText);
           overlay.updateFontSize(settings.fontSize);
         }
       },
     );
   });
+  activeBatcher = batcher;
 
   scraper.start((subtitleText) => {
     batcher.add(subtitleText);
   });
-
-  // Listen for storage changes in real time (e.g. from Side Panel)
-  chrome.storage.onChanged.addListener((changes, namespace) => {
-    if (namespace === 'sync' && changes[SETTINGS_STORAGE_KEY]?.newValue) {
-      settings = changes[SETTINGS_STORAGE_KEY].newValue;
-      overlay.updateFontSize(settings.fontSize);
-      if (!settings.enabled) {
-        overlay.hide();
-        scraper.stop();
-        batcher.destroy();
-        isInitialized = false;
-      }
-    }
-  });
-
-  // Also listen for runtime messages from the side panel
-  chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
-    if (message.action === 'SETTINGS_RESULT' && message.payload) {
-      settings = message.payload;
-      overlay.updateFontSize(settings.fontSize);
-      if (!settings.enabled) {
-        overlay.hide();
-        scraper.stop();
-        batcher.destroy();
-        isInitialized = false;
-      }
-    }
-  });
 }
 
-// Start immediately; SPA retry is built into init()
+function stopCurrent() {
+  initializationToken++;
+  activeScraper?.stop();
+  activeBatcher?.destroy();
+  activeOverlay?.destroy();
+  activeScraper = null;
+  activeBatcher = null;
+  activeOverlay = null;
+  isInitialized = false;
+}
+
+function updateSettings(nextSettings: UserSettings) {
+  settings = nextSettings;
+  activeOverlay?.updateFontSize(settings.fontSize);
+  if (!settings.enabled) {
+    stopCurrent();
+  } else if (!isInitialized) {
+    void init();
+  }
+}
+
+chrome.storage.onChanged.addListener((changes, namespace) => {
+  if (namespace === 'sync' && changes[SETTINGS_STORAGE_KEY]?.newValue) {
+    updateSettings(changes[SETTINGS_STORAGE_KEY].newValue as UserSettings);
+  }
+});
+
+chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
+  if (message.action === 'SETTINGS_RESULT' && message.payload) {
+    updateSettings(message.payload);
+  }
+});
+
+window.addEventListener('yt-navigate-finish', () => {
+  if (detectPlatform() === 'youtube') {
+    stopCurrent();
+    void init();
+  }
+});
+
+// Start immediately; retries and YouTube SPA navigation are handled above.
 init();
 

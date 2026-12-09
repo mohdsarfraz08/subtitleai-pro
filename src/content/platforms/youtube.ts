@@ -21,22 +21,15 @@ export function createYouTubeScraper(): SubtitleScraper {
 
   return {
     start(onSubtitle: (text: string) => void) {
-      // Find caption container or fallback to the main video player element
+      // Observe the player so captions added after startup are detected.
       const targetContainer =
-        document.querySelector('.ytp-caption-window-container') ||
         document.querySelector('#movie_player') ||
-        document.querySelector('.html5-video-player') ||
         document.body;
-
-      if (!targetContainer) {
-        setTimeout(() => this.start(onSubtitle), 1000);
-        return;
-      }
 
       let lastText = '';
 
       observer = new MutationObserver(() => {
-        const segments = document.querySelectorAll('.ytp-caption-segment');
+        const segments = targetContainer.querySelectorAll('.ytp-caption-segment');
         if (!segments.length) return;
 
         const text = Array.from(segments)

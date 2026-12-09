@@ -31,6 +31,32 @@ describe('Subtitle Batcher', () => {
     expect(callback).toHaveBeenCalledWith('Hello world this is a test');
   });
 
+  it('does not reset the window while subtitles continue arriving', () => {
+    const callback = vi.fn();
+    const batcher = createBatcher(callback);
+
+    batcher.add('First subtitle line');
+    vi.advanceTimersByTime(3000);
+    batcher.add('Second subtitle line');
+    vi.advanceTimersByTime(1000);
+
+    expect(callback).toHaveBeenCalledWith('First subtitle line Second subtitle line');
+  });
+
+  it('flushes when four lines accumulate', () => {
+    const callback = vi.fn();
+    const batcher = createBatcher(callback);
+
+    batcher.add('First subtitle line');
+    batcher.add('Second subtitle line');
+    batcher.add('Third subtitle line');
+    batcher.add('Fourth subtitle line');
+
+    expect(callback).toHaveBeenCalledWith(
+      'First subtitle line Second subtitle line Third subtitle line Fourth subtitle line',
+    );
+  });
+
   it('deduplicates identical repeated subtitle chunks', () => {
     const callback = vi.fn();
     const batcher = createBatcher(callback);

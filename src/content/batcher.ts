@@ -25,6 +25,11 @@ export function createBatcher(onBatch: BatchCallback) {
   let lastSent = '';
 
   function flush() {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+
     if (buffer.length === 0) return;
 
     const chunk = buffer.join(' ').trim();
@@ -40,12 +45,15 @@ export function createBatcher(onBatch: BatchCallback) {
   return {
     /**
      * Add a subtitle line to the current batch.
-     * Resets the flush timer on each call.
+     * Starts one fixed-duration window for the current batch.
      */
     add(text: string) {
       buffer.push(text);
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(flush, BATCH_WINDOW_MS);
+      if (buffer.length >= 4) {
+        flush();
+      } else if (!timer) {
+        timer = setTimeout(flush, BATCH_WINDOW_MS);
+      }
     },
 
     /** Force-flush the current buffer immediately */
@@ -54,6 +62,7 @@ export function createBatcher(onBatch: BatchCallback) {
     /** Stop the batcher and clear any pending timer */
     destroy() {
       if (timer) clearTimeout(timer);
+      timer = null;
       buffer = [];
     },
   };

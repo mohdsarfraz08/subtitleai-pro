@@ -16,46 +16,58 @@ import type { SubtitleScraper } from './youtube';
 export function createGenericScraper(): SubtitleScraper {
   let activeTrack: TextTrack | null = null;
   let cueChangeHandler: (() => void) | null = null;
+  let trackList: TextTrackList | null = null;
+  let addTrackHandler: ((event: TrackEvent) => void) | null = null;
 
   return {
     start(onSubtitle: (text: string) => void) {
       const video = document.querySelector('video');
       if (!video) return;
 
-      // Find the first subtitle or caption track
-      const tracks = Array.from(video.textTracks);
-      activeTrack = tracks.find(
-        (t) => t.kind === 'subtitles' || t.kind === 'captions',
-      ) ?? null;
+      const attachTrack = (track: TextTrack) => {
+        if (track.kind !== 'subtitles' && track.kind !== 'captions') return;
+        if (activeTrack) return;
 
-      if (!activeTrack) return;
-
-      // Must be set to 'hidden' or 'showing' to fire cuechange events
-      if (activeTrack.mode === 'disabled') {
-        activeTrack.mode = 'hidden';
-      }
-
-      cueChangeHandler = () => {
-        if (!activeTrack?.activeCues) return;
-        const text = Array.from(activeTrack.activeCues)
-          .map((cue) => (cue as VTTCue).text)
-          .join(' ')
-          .trim();
-
-        if (text.length > 0) {
-          onSubtitle(text);
+        activeTrack = track;
+        if (activeTrack.mode === 'disabled') {
+          activeTrack.mode = 'hidden';
         }
+
+        cueChangeHandler = () => {
+          if (!activeTrack?.activeCues) return;
+          const text = Array.from(activeTrack.activeCues)
+            .map((cue) => (cue as VTTCue).text)
+            .join(' ')
+            .trim();
+
+          if (text.length > 0) {
+            onSubtitle(text);
+          }
+        };
+
+        activeTrack.addEventListener('cuechange', cueChangeHandler);
       };
 
-      activeTrack.addEventListener('cuechange', cueChangeHandler);
+      trackList = video.textTracks;
+      Array.from(trackList).forEach(attachTrack);
+
+      addTrackHandler = (event: TrackEvent) => {
+        if (event.track) attachTrack(event.track);
+      };
+      trackList.addEventListener('addtrack', addTrackHandler);
     },
 
     stop() {
       if (activeTrack && cueChangeHandler) {
         activeTrack.removeEventListener('cuechange', cueChangeHandler);
       }
+      if (trackList && addTrackHandler) {
+        trackList.removeEventListener('addtrack', addTrackHandler);
+      }
       activeTrack = null;
       cueChangeHandler = null;
+      trackList = null;
+      addTrackHandler = null;
     },
   };
 }

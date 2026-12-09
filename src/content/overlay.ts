@@ -27,8 +27,10 @@ export function createOverlay(): Overlay | null {
   const overlay = document.createElement('div');
   overlay.id = OVERLAY_ELEMENT_ID;
 
-  // Insert next to the video in the DOM
-  const parent = video.parentElement;
+  // Use the player container when available so the overlay shares its stacking context.
+  const parent =
+    video.closest<HTMLElement>('#movie_player, .html5-video-player') ??
+    video.parentElement;
   if (!parent) return null;
 
   // Ensure parent has relative positioning for absolute child
@@ -37,6 +39,21 @@ export function createOverlay(): Overlay | null {
   }
 
   parent.appendChild(overlay);
+
+  const syncFullscreenParent = () => {
+    const fullscreenParent = document.fullscreenElement;
+    const nextParent = fullscreenParent instanceof HTMLElement
+      ? fullscreenParent
+      : parent;
+
+    if (overlay.parentElement !== nextParent) {
+      if (getComputedStyle(nextParent).position === 'static') {
+        nextParent.style.position = 'relative';
+      }
+      nextParent.appendChild(overlay);
+    }
+  };
+  document.addEventListener('fullscreenchange', syncFullscreenParent);
 
   // Keep overlay aligned when video resizes (fullscreen toggle, etc.)
   const resizeObserver = new ResizeObserver(() => {
@@ -67,6 +84,7 @@ export function createOverlay(): Overlay | null {
 
     destroy() {
       resizeObserver.disconnect();
+      document.removeEventListener('fullscreenchange', syncFullscreenParent);
       overlay.remove();
     },
   };

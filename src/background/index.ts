@@ -15,7 +15,7 @@
 
 import { translate } from './translator';
 import { initPayment, checkProStatus, openPaymentPage } from './payment';
-import type { ExtensionMessage, UserSettings } from '../shared/types';
+import type { ExtensionMessage } from '../shared/types';
 import { DEFAULT_SETTINGS } from '../shared/types';
 import { SETTINGS_STORAGE_KEY } from '../shared/constants';
 

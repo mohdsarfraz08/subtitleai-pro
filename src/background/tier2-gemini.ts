@@ -6,7 +6,7 @@
  * may produce awkward results — e.g. slang, idioms, technical jargon,
  * culturally-specific phrases.
  *
- * Model: gemini-1.5-flash-8b (fast, cheap, free-tier eligible)
+ * Model: gemini-3.5-flash-lite (fast, cost-efficient)
  * Free tier limits (as of late 2026): ~1500 RPD, 15 RPM
  *
  * The prompt is engineered to:
